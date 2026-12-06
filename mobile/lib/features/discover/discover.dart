@@ -1,0 +1,11 @@
+export 'application/discover_controller.dart';
+export 'data/discover_models.dart';
+export 'data/discover_repository.dart';
+export 'presentation/screens/discover_tab_screen.dart';
+export 'presentation/screens/profile_detail_screen.dart';
+export 'presentation/widgets/compatibility_insights_panel.dart';
+export 'presentation/widgets/discover_avatar_image.dart';
+export 'presentation/widgets/discover_card_stack.dart';
+export 'presentation/widgets/discover_filters_sheet.dart';
+export 'presentation/widgets/match_celebration_dialog.dart';
+export 'presentation/widgets/reaction_note_modal.dart';
