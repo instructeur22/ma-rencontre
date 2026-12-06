@@ -2,7 +2,7 @@
 
 **Dernière mise à jour :** 2026-12-06  
 **Dépôt principal :** `/mnt/c/wamp64/www/ma-rencontre` (branche `main`, dernier commit backend/cloud `d026393`)  
-**Projet Flutter :** `/mnt/c/wamp64/www/ma-rencontre/mobile` (actuellement non suivi par Git : `?? mobile/`)
+**Projet Flutter :** `/mnt/c/wamp64/www/ma-rencontre/mobile` (**suivi par Git depuis le commit `c832eb2`**)
 
 ---
 
@@ -79,7 +79,7 @@
 
 ### Jalons non démarrés / à finaliser
 
-- **Piste E2E (`mobile/test/e2e/` & `mobile/dart_test.yaml`) :**
+- **Piste E2E (`mobile/test/e2e/` & `mobile/dart_test.yaml`) — NON faite :**
   - Les spécifications de 127 scénarios (43/43 fonctionnalités, paliers 1 à 4) sont rédigées dans les artefacts Teamwork (`TEST_INFRA.md`, `TIER_1_4_SPECS.md`), mais aucun fichier n'a encore été généré dans `mobile/test/e2e/`.
 - **M6 — Intégration App Shell & Compilation finale :** ✅ **terminé le 2026-12-06** — `mobile/lib/app/router.dart` branche les 6 vrais écrans (`DiscoverTabScreen`, `DatesTabScreen`, `LikesTabScreen`, `ChatTabScreen`, `WalletTabScreen`, `ProfileTabScreen`) + route `/chat/:matchId`, callbacks inter-onglets, redirection `402` vers `/store` et badges temps réel (admirateurs + messages non lus). Test du shell mis à jour (`app_shell_router_test.dart`). **198/198 tests verts.**
 - **M7 — Vérification en direct Render Sandbox & durcissement :** ✅ `mobile/tool/verify_sandbox_live.dart` créé et exécuté — `GET /health`, `GET /public-config`, `POST /auth/demo`, `POST /auth/ws-ticket` : **4/4 HTTP 200** (token + ticket WS présents).
@@ -88,26 +88,15 @@
 
 ## 4. Plan d'action exact pour la reprise — ✅ EXÉCUTÉ (2026-12-06)
 
-1. **Corriger les 3 échecs M4 (`chat` & `dates`) :**
-   ```bash
-   export PATH="/home/instructeur/dev/flutter/bin:$PATH"
-   cd /mnt/c/wamp64/www/ma-rencontre/mobile
-   flutter test test/features/chat/presentation/chat_screens_test.dart test/features/dates/presentation/dates_tab_screen_test.dart
+1. **Corriger les 3 échecs M4 (`chat` & `dates`) :** ✅ fait — 198/198 tests verts.
+   ```powershell
+   cd C:\wamp64\www\ma-rencontre\mobile
+   C:\dev\flutter\bin\flutter.bat test test\features\chat\presentation\chat_screens_test.dart test\features\dates\presentation\dates_tab_screen_test.dart
    ```
-   Corriger les débordements `320x800` et la transition d'état `pending -> confirmed` dans `chat_conversation_screen.dart` / `dates_tab_screen.dart` jusqu'à `198/198` tests verts.
-2. **Finaliser M6 (`mobile/lib/app/router.dart`) :**
-   - Brancher les 6 onglets réels, les compteurs temps réel (`RealtimeSocket` + contrôleurs `likes` / `chat`) et la redirection `402` vers `/wallet` (ou `/store`).
-   - Ajouter les tests d'intégration dans `mobile/test/integration/`.
-3. **Finaliser M7 (Vérification complète) :**
-   - Écrire et exécuter `mobile/tool/verify_sandbox_live.dart` contre `https://akwaba-api-oc6l.onrender.com/api/v1`.
-   - Exécuter :
-     ```bash
-     flutter analyze
-     flutter test
-     flutter build apk
-     ```
-   - Vérifier la cohérence finale `ios/Runner/Info.plist` + `ios/Podfile`.
-4. **Committer `mobile/` sur Git (`main`)** une fois `flutter analyze` (0 erreur), `flutter test` (100 % vert) et `flutter build apk` validés.
+   Correctifs : réorganisation des étapes du test chat (carte acceptée remontée dans le viewport, cadeaux + vocal après les snackbars), `pumpAndSettle()` sur le sheet GeniusPay, `TrustBadge` flexible dans `core/widgets/trust_badge.dart`.
+2. **Finaliser M6 (`mobile/lib/app/router.dart`) :** ✅ fait — 6 onglets réels, route `/chat/:matchId`, callbacks inter-onglets, badges temps réel (admirateurs + messages non lus) et redirection `402` vers `/store`. Le test du shell existant (`app_shell_router_test.dart`) a été adapté pour vérifier les écrans réels au lieu des placeholders.
+3. **Finaliser M7 (Vérification complète) :** ✅ fait — `mobile/tool/verify_sandbox_live.dart` créé et exécuté (4/4 HTTP 200). Commandes : `flutter analyze` (0 erreur), `flutter test` (198/198), `flutter build apk --debug` (APK généré) ; `ios/Runner/Info.plist` + `ios/Podfile` vérifiés.
+4. **Committer `mobile/` sur Git (`main`) :** ✅ fait — commit `c832eb2`, arbre de travail propre.
 
 ---
 
