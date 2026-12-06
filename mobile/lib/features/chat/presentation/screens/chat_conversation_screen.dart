@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/network/api_exception.dart';
@@ -360,9 +361,21 @@ class _ChatConversationScreenState
           .read(chatThreadsControllerProvider.notifier)
           .removeBlockedMatch(widget.matchId);
       if (widget.showBackButton) {
-        Navigator.of(context).maybePop(true);
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(true);
+        } else {
+          GoRouter.maybeOf(context)?.go('/chat');
+        }
       }
     }
+  }
+
+  void _handleBack() {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    GoRouter.maybeOf(context)?.go('/chat');
   }
 
   void _scrollToBottom() {
@@ -390,6 +403,17 @@ class _ChatConversationScreenState
       backgroundColor: AkwabaColors.chatStream,
       appBar: AppBar(
         automaticallyImplyLeading: widget.showBackButton,
+        leadingWidth: widget.showBackButton ? 40 : null,
+        leading: widget.showBackButton
+            ? IconButton(
+                key: const Key('chat_back_button'),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                icon: const Icon(Icons.arrow_back, size: 20),
+                tooltip: 'Retour',
+                onPressed: _handleBack,
+              )
+            : null,
         titleSpacing: widget.showBackButton ? 0 : 16,
         title: _PartnerHeaderTitle(
           partner: partner,

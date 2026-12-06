@@ -81,10 +81,14 @@ Future<void> main() async {
 
   try {
     final health = await _request('GET', '/health');
+    final healthBody = health['body'] as Map<String, dynamic>;
+    final healthDetail = healthBody['databaseEngine'] != null
+        ? 'db=${healthBody['databaseEngine']}, geniusPay=${healthBody['geniusPayMode'] ?? '?'}'
+        : _unwrapMessage(healthBody);
     _report(
       'GET /health',
-      health['status'] == 200,
-      'HTTP ${health['status']} — ${_unwrapMessage(health['body'] as Map<String, dynamic>)}',
+      health['status'] == 200 && healthBody['success'] == true,
+      'HTTP ${health['status']} — $healthDetail',
     );
 
     final config = await _request('GET', '/public-config');
@@ -102,7 +106,7 @@ Future<void> main() async {
     final demo = await _request(
       'POST',
       '/auth/demo',
-      body: <String, dynamic>{'profile': 'kouame'},
+      body: <String, dynamic>{'persona': 'kouame'},
     );
     final demoBody = demo['body'] as Map<String, dynamic>;
     final demoData = demoBody['data'];

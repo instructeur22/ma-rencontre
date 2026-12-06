@@ -104,7 +104,6 @@ class LikesController extends Notifier<LikesState> {
 
   final bool autoLoad;
   StreamSubscription<WsEvent>? _wsSub;
-  bool _initialLoadTriggered = false;
   final Set<String> _recentlyMatchedIds = <String>{};
 
   LikesRepository get _repo => ref.read(likesRepositoryProvider);
@@ -113,6 +112,7 @@ class LikesController extends Notifier<LikesState> {
 
   @override
   LikesState build() {
+    _recentlyMatchedIds.clear();
     _wsSub?.cancel();
     _wsSub = _socket.events.listen(_handleWsEvent);
 
@@ -120,8 +120,7 @@ class LikesController extends Notifier<LikesState> {
       _wsSub?.cancel();
     });
 
-    if (autoLoad && !_initialLoadTriggered) {
-      _initialLoadTriggered = true;
+    if (autoLoad) {
       Future.microtask(() => loadAll());
     }
 

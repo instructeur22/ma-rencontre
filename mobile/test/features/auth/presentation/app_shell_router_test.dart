@@ -4,12 +4,17 @@ import 'package:akwaba_mobile/app/app.dart';
 import 'package:akwaba_mobile/core/network/api_client.dart';
 import 'package:akwaba_mobile/core/network/api_exception.dart';
 import 'package:akwaba_mobile/core/ws/realtime_socket.dart';
-import 'package:akwaba_mobile/features/auth/data/auth_models.dart';import 'package:akwaba_mobile/features/auth/data/auth_repository.dart';
+import 'package:akwaba_mobile/features/auth/data/auth_models.dart';
+import 'package:akwaba_mobile/features/auth/data/auth_repository.dart';
+import 'package:akwaba_mobile/features/chat/data/chat_models.dart';
+import 'package:akwaba_mobile/features/chat/data/chat_repository.dart';
+import 'package:akwaba_mobile/features/chat/presentation/screens/chat_conversation_screen.dart';
 import 'package:akwaba_mobile/features/chat/presentation/screens/chat_tab_screen.dart';
 import 'package:akwaba_mobile/features/dates/presentation/screens/dates_tab_screen.dart';
 import 'package:akwaba_mobile/features/discover/presentation/screens/discover_tab_screen.dart';
 import 'package:akwaba_mobile/features/likes/presentation/screens/likes_tab_screen.dart';
 import 'package:akwaba_mobile/features/payments/presentation/screens/wallet_tab_screen.dart';
+import 'package:akwaba_mobile/features/profile/presentation/screens/profile_tab_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +28,8 @@ class _MockAuthRepo extends Mock implements AuthRepository {}
 class _MockSocket extends Mock implements RealtimeSocket {}
 
 class _MockApiClient extends Mock implements AkwabaApiClient {}
+
+class _MockChatRepo extends Mock implements ChatRepository {}
 
 void main() {
   setUpAll(() {
@@ -181,5 +188,123 @@ void main() {
       );
       verify(() => socket.disconnect()).called(1);
     });
+
+    testWidgets(
+      'pushes /chat/:matchId with working back button, routes Passeport to /profile, and isolates state across account switch',
+      (tester) async {
+        final chatRepo = _MockChatRepo();
+        final kouame = buildKouameUser();
+        final aya = UserSelf.fromJson(<String, dynamic>{
+          ...kouameJson(),
+          'id': 'usr_aya',
+          'email': 'aya@akwaba.ci',
+          'name': 'Aya',
+          'age': 27,
+          'gender': 'woman',
+          'lookingFor': 'men',
+          'caurisBalance': 200,
+          'referralCode': 'AKW-AYA225',
+        });
+
+        var activePersona = 'kouame';
+        when(() => repo.readStoredToken()).thenAnswer((_) async => null);
+        when(() => repo.demoLogin('kouame')).thenAnswer((_) async {
+          activePersona = 'kouame';
+          return AuthResult(token: 'jwt_k', user: kouame);
+        });
+        when(() => repo.demoLogin('aya')).thenAnswer((_) async {
+          activePersona = 'aya';
+          return AuthResult(token: 'jwt_a', user: aya);
+        });
+        when(() => repo.fetchMe()).thenAnswer((_) async {
+          return AuthMeResult(
+            user: activePersona == 'aya' ? aya : kouame,
+            meta: const AppMeta.fallback(),
+          );
+        });
+
+        final kouameThread = MatchThread(
+          id: 'match_kouame_aya',
+          compatibilityScore: 94,
+          isSuperMatch: false,
+          createdAt: '2026-12-06T09:00:00Z',
+          unreadCount: 1,
+          partner: const ChatPartner(
+            id: 'usr_aya',
+            name: 'Aya',
+            age: 27,
+            commune: 'Cocody • Riviera',
+            city: 'Abidjan',
+            avatarUrl: '',
+            voiceNoteUrl: '',
+            voiceDurationSec: 0,
+            verified225: true,
+            trustScore: 95,
+            onlineStatus: true,
+            compatibilityScore: 94,
+            tonightMood: '',
+          ),
+          lastMessage: null,
+        );
+        when(() => chatRepo.fetchMatches()).thenAnswer((_) async {
+          return activePersona == 'aya'
+              ? const <MatchThread>[]
+              : <MatchThread>[kouameThread];
+        });
+        when(() => chatRepo.fetchMessages('match_kouame_aya')).thenAnswer(
+          (_) async => const ChatMessagesResponse(
+            matchId: 'match_kouame_aya',
+            messages: <ChatMessage>[],
+          ),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              authRepositoryProvider.overrideWithValue(repo),
+              chatRepositoryProvider.overrideWithValue(chatRepo),
+              realtimeSocketProvider.overrideWithValue(socket),
+              apiClientProvider.overrideWithValue(apiClient),
+            ],
+            child: const AkwabaApp(useGoogleFonts: false),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Login as Kouamé -> open Salon -> open conversation -> back button works (C1)
+        await tester.ensureVisible(find.byKey(const Key('demo_kouame_button')));
+        await tester.tap(find.byKey(const Key('demo_kouame_button')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Salon'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Aya'), findsWidgets);
+
+        await tester.tap(find.textContaining('Aya').first);
+        await tester.pumpAndSettle();
+        expect(find.byType(ChatConversationScreen), findsOneWidget);
+        expect(find.byKey(const Key('chat_back_button')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('chat_back_button')));
+        await tester.pumpAndSettle();
+        expect(find.byType(ChatTabScreen), findsOneWidget);
+
+        // 2. Logout Kouamé -> login Aya -> Kouamé's private thread is NOT leaked (C2)
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ProfileTabScreen), findsOneWidget);
+        await tester.ensureVisible(find.byKey(const Key('profile_logout_tile')));
+        await tester.tap(find.byKey(const Key('profile_logout_tile')));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.byKey(const Key('demo_aya_button')));
+        await tester.tap(find.byKey(const Key('demo_aya_button')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Salon'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Aya'), findsNothing);
+      },
+    );
   });
 }

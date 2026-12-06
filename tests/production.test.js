@@ -9,6 +9,7 @@ import { WebSocket } from 'ws';
 const tempDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'akwaba-prod-test-'));
 process.env.DATABASE_URL = '';
 process.env.SEED_DEMO_PROFILES = 'false';
+process.env.ALLOW_DEMO_LOGIN = 'false';
 process.env.ALLOW_SANDBOX_SIMULATORS = 'false';
 process.env.NODE_ENV = 'production';
 process.env.JWT_SECRET = 'akwaba_production_test_jwt_secret_minimum_32_chars_225';

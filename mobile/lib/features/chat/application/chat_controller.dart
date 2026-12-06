@@ -64,7 +64,6 @@ class ChatThreadsController extends Notifier<ChatThreadsState> {
   final bool autoLoad;
   StreamSubscription<WsEvent>? _wsSub;
   final Map<String, Timer> _typingTimers = <String, Timer>{};
-  bool _initialLoadTriggered = false;
 
   ChatRepository get _repo => ref.read(chatRepositoryProvider);
   RealtimeSocket get _socket => ref.read(realtimeSocketProvider);
@@ -85,8 +84,7 @@ class ChatThreadsController extends Notifier<ChatThreadsState> {
       _typingTimers.clear();
     });
 
-    if (autoLoad && !_initialLoadTriggered) {
-      _initialLoadTriggered = true;
+    if (autoLoad) {
       Future.microtask(loadThreads);
     }
 
@@ -461,7 +459,6 @@ class ChatRoomController extends Notifier<ChatRoomState> {
 
   StreamSubscription<WsEvent>? _wsSub;
   Timer? _typingTimer;
-  bool _initialLoadTriggered = false;
 
   ChatRepository get _repo => ref.read(chatRepositoryProvider);
   RealtimeSocket get _socket => ref.read(realtimeSocketProvider);
@@ -489,8 +486,7 @@ class ChatRoomController extends Notifier<ChatRoomState> {
       }
     }
 
-    if (autoLoad && !_initialLoadTriggered) {
-      _initialLoadTriggered = true;
+    if (autoLoad) {
       Future.microtask(loadMessages);
     }
 

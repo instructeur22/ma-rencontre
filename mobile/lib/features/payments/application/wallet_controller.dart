@@ -109,7 +109,6 @@ class WalletController extends Notifier<WalletState> {
   StreamSubscription<WsEvent>? _wsSub;
   StreamSubscription<StorePurchaseUpdate>? _iapSub;
   bool _disposed = false;
-  bool _initialLoadTriggered = false;
 
   WalletRepository get _repo => ref.read(walletRepositoryProvider);
   DigitalStoreBillingPort get _billing => ref.read(digitalStoreBillingProvider);
@@ -142,8 +141,7 @@ class WalletController extends Notifier<WalletState> {
       _iapSub?.cancel();
     });
 
-    if (autoLoad && !_initialLoadTriggered) {
-      _initialLoadTriggered = true;
+    if (autoLoad) {
       Future.microtask(loadAll);
     }
 

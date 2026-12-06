@@ -68,7 +68,6 @@ class DatesController extends Notifier<DatesState> {
 
   final bool autoLoad;
   StreamSubscription<WsEvent>? _wsSub;
-  bool _initialLoadTriggered = false;
 
   DatesRepository get _repo => ref.read(datesRepositoryProvider);
   RealtimeSocket get _socket => ref.read(realtimeSocketProvider);
@@ -89,8 +88,7 @@ class DatesController extends Notifier<DatesState> {
       _wsSub = null;
     });
 
-    if (autoLoad && !_initialLoadTriggered) {
-      _initialLoadTriggered = true;
+    if (autoLoad) {
       Future.microtask(loadAll);
     }
 

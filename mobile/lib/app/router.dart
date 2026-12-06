@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +15,7 @@ import '../features/chat/data/chat_models.dart';
 import '../features/chat/presentation/screens/chat_conversation_screen.dart';
 import '../features/chat/presentation/screens/chat_tab_screen.dart';
 import '../features/chat/presentation/widgets/direct_message_dialog.dart';
+import '../features/dates/application/dates_controller.dart';
 import '../features/dates/presentation/screens/dates_tab_screen.dart';
 import '../features/discover/presentation/screens/discover_tab_screen.dart';
 import '../features/likes/application/likes_controller.dart';
@@ -107,7 +110,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/discover',
                 builder: (context, state) => DiscoverTabScreen(
-                  onOpenChat: (matchId) => context.go('/chat/$matchId'),
+                  onOpenChat: (matchId) => context.push('/chat/$matchId'),
                   onOpenDirectDm: (profile, presetText) =>
                       showDirectMessageDialog(
                     context,
@@ -119,10 +122,25 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                     initialMessage: presetText ?? '',
                     onInsufficientCauris: () => context.go('/store'),
-                    onSentOpenChat: (matchId) => context.go('/chat/$matchId'),
+                    onSentOpenChat: (matchId) => context.push('/chat/$matchId'),
                   ),
                   onInsufficientCauris: () => context.go('/store'),
-                  onOpenPassport: () => context.go('/store'),
+                  onOpenPassport: () => context.go('/profile'),
+                  onProfileBlocked: (profileId) {
+                    ref
+                        .read(datesControllerProvider.notifier)
+                        .removeBlockedMember(profileId);
+                    unawaited(
+                      ref
+                          .read(likesControllerProvider.notifier)
+                          .loadAll(silent: true),
+                    );
+                    unawaited(
+                      ref
+                          .read(chatThreadsControllerProvider.notifier)
+                          .refreshSilently(),
+                    );
+                  },
                 ),
               ),
             ],
@@ -132,7 +150,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/dates',
                 builder: (context, state) => DatesTabScreen(
-                  onOpenChat: (matchId) => context.go('/chat/$matchId'),
+                  onOpenChat: (matchId) => context.push('/chat/$matchId'),
+                  onInsufficientCauris: () => context.go('/store'),
                 ),
               ),
             ],
@@ -142,7 +161,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/likes',
                 builder: (context, state) => LikesTabScreen(
-                  onOpenChat: (matchId) => context.go('/chat/$matchId'),
+                  onOpenChat: (matchId) => context.push('/chat/$matchId'),
                   onInsufficientCauris: () => context.go('/store'),
                   onGoToDiscover: () => context.go('/discover'),
                   onOpenDirectDm: (profile, presetText) =>
@@ -156,7 +175,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                     initialMessage: presetText ?? '',
                     onInsufficientCauris: () => context.go('/store'),
-                    onSentOpenChat: (matchId) => context.go('/chat/$matchId'),
+                    onSentOpenChat: (matchId) => context.push('/chat/$matchId'),
                   ),
                 ),
               ),
@@ -167,7 +186,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/chat',
                 builder: (context, state) => ChatTabScreen(
-                  onOpenConversation: (thread) => context.go(
+                  onOpenConversation: (thread) => context.push(
                     '/chat/${thread.id}',
                     extra: thread.partner,
                   ),

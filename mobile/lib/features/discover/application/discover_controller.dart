@@ -104,7 +104,6 @@ class DiscoverController extends Notifier<DiscoverState> {
   DiscoverController({this.autoLoad = true});
 
   final bool autoLoad;
-  bool _initialLoadTriggered = false;
 
   DiscoverRepository get _repo => ref.read(discoverRepositoryProvider);
 
@@ -128,8 +127,7 @@ class DiscoverController extends Notifier<DiscoverState> {
       },
     );
 
-    if (autoLoad && !_initialLoadTriggered) {
-      _initialLoadTriggered = true;
+    if (autoLoad) {
       Future.microtask(() => loadDiscover());
     }
 
